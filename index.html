@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no, maximum-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<title>iFruit Phone</title>
+<style>
+* { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body {
+  height:100%; overflow:hidden; background:#000;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  -webkit-user-select:none; user-select:none; touch-action:manipulation;
+}
+.phone {
+  position:fixed; inset:0; margin:0 auto; max-width:460px;
+  display:flex; flex-direction:column; background:#000;
+  padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom);
+}
+
+/* ---------- top bezel ---------- */
+.logo-row { display:flex; justify-content:center; align-items:center; gap:3px; padding:10px 0 6px; color:#fff; font-size:22px; font-weight:600; letter-spacing:-0.3px; }
+.logo-row svg { width:20px; height:20px; }
+.status-row { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; padding:2px 14px 6px; color:#fff; font-size:14px; font-weight:700; }
+.st-left { display:flex; align-items:center; gap:5px; font-size:13px; }
+.bars { display:flex; align-items:flex-end; gap:1.5px; height:11px; }
+.bars i { display:block; width:2.5px; background:#fff; }
+.bars i:nth-child(1){height:3px}.bars i:nth-child(2){height:5px}.bars i:nth-child(3){height:8px}.bars i:nth-child(4){height:11px}
+.st-time { font-size:20px; font-weight:700; letter-spacing:-0.5px; }
+.st-right { display:flex; justify-content:flex-end; }
+.batt { width:24px; height:13px; border:2px solid #fff; border-radius:3px; padding:1.5px; position:relative; }
+.batt::after { content:''; position:absolute; right:-4px; top:3px; width:2px; height:4px; background:#fff; }
+.batt b { display:block; height:100%; width:85%; background:#fff; border-radius:1px; }
+
+/* ---------- screen ---------- */
+.screen { flex:1; display:flex; flex-direction:column; overflow:hidden; position:relative; }
+.title-bar {
+  flex-shrink:0; text-align:center; color:#fff; font-size:26px; font-weight:400;
+  padding:9px 10px 11px; letter-spacing:0;
+  background:linear-gradient(180deg,#8ab2ea 0%,#7aa6e4 50%,#5f90d8 50%,#5486d2 100%);
+  border-bottom:1px solid #3f6fb8;
+  text-shadow:0 1px 2px rgba(0,0,0,0.3);
+}
+.title-bar.grey {
+  text-align:left; padding-left:18px; border-bottom:none;
+  background:linear-gradient(180deg,#141517 0%,#26282b 45%,#3a3d41 100%);
+  font-weight:500; text-shadow:0 1px 2px rgba(0,0,0,0.7);
+}
+.body { flex:1; overflow-y:auto; position:relative; scrollbar-width:none; }
+.body::-webkit-scrollbar { display:none; }
+
+/* home */
+.home-bg {
+  background:
+    linear-gradient(115deg, rgba(255,255,255,0.10) 0 22%, transparent 22% 100%),
+    linear-gradient(60deg, transparent 0 55%, rgba(0,0,0,0.10) 55% 78%, transparent 78%),
+    linear-gradient(160deg, transparent 0 40%, rgba(255,255,255,0.07) 40% 62%, transparent 62%),
+    linear-gradient(180deg,#2f7fe6 0%,#1f6be0 45%,#1a5fd6 100%);
+  display:flex; align-items:center; justify-content:center;
+}
+.grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6vh 7%; width:88%; max-width:380px; padding:10px 0; }
+.app { position:relative; aspect-ratio:1; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.app svg.ico { width:100%; height:100%; filter:drop-shadow(0 3px 3px rgba(0,0,0,0.35)); transition:transform .1s; }
+.app:active svg.ico, .app.sel svg.ico { transform:scale(1.08); }
+.app .badge {
+  position:absolute; top:-6%; left:-6%; min-width:26px; height:26px; padding:0 6px;
+  background:radial-gradient(circle at 40% 35%,#f0404a,#c4101c); color:#fff;
+  border:2px solid #fff; border-radius:13px; font-size:13px; font-weight:700;
+  display:flex; align-items:center; justify-content:center; box-shadow:0 1px 2px rgba(0,0,0,0.4);
+}
+
+/* white list (contacts, messages...) */
+.list { background:#e6e6e6; min-height:100%; }
+.row { display:flex; align-items:center; min-height:80px; padding:5px 8px 5px 6px; border-bottom:3px solid #f2f2f2; cursor:pointer; color:#1e1e1e;
+  background:linear-gradient(180deg,#e2e2e2 0%,#d8d8d8 100%); }
+.row.sel { background:linear-gradient(180deg,#6496de 0%,#5b8ed8 100%); color:#fff; }
+.row.sel .name { text-shadow:0 1px 1px rgba(0,0,0,0.3); }
+.row .pic { width:66px; height:66px; flex-shrink:0; margin-right:8px; overflow:hidden; }
+.row .pic svg { width:100%; height:100%; display:block; }
+.row.sel .pic { position:relative; }
+.row.sel .pic::after { content:'📷'; position:absolute; right:2px; bottom:2px; font-size:13px; background:rgba(0,0,0,0.55); border-radius:4px; padding:1px 3px; line-height:1.2; }
+.row .txt { flex:1; min-width:0; }
+.row .name { font-size:25px; font-weight:400; letter-spacing:-0.3px; }
+.row .sub { font-size:14px; opacity:0.65; margin-top:4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.row .val { font-size:16px; opacity:0.75; padding-right:8px; }
+
+/* call */
+.call-bg { background:linear-gradient(180deg,#4e5257 0%,#5c6065 30%,#6a6e73 70%,#72767b 100%); display:flex; flex-direction:column;
+  border-bottom:3px solid #c8cbcf; }
+.call-head { display:flex; align-items:flex-start; padding:4px 10px 12px 18px;
+  background:linear-gradient(180deg,#3a3d41 0%,#46494e 100%);
+  border-bottom:2px solid #2a2c2f; box-shadow:0 2px 0 rgba(255,255,255,0.08); }
+.call-head .pic { box-shadow:0 0 0 1px #1c1d1f, 0 2px 4px rgba(0,0,0,0.5); }
+.call-head .pic { width:118px; height:94px; flex-shrink:0; }
+.call-head .num, .call-head .timer { display:none; }
+.call-head .pic svg { width:100%; height:100%; display:block; }
+.call-head .state { color:#fff; font-size:25px; font-weight:500; padding:8px 0 0 18px; text-shadow:0 1px 2px rgba(0,0,0,0.6); }
+.call-head .timer { color:#e8e8e8; font-size:15px; padding:6px 0 0 18px; }
+.call-head .pic.ring { animation:pulse 1s ease-in-out infinite; }
+@keyframes pulse { 50% { transform:scale(1.06); box-shadow:0 0 0 6px rgba(255,255,255,0.35); } }
+.call-head .num { color:#ddd; font-size:14px; padding:4px 0 0 18px; }
+.call-mid { flex:1; display:flex; align-items:center; justify-content:center; min-height:0; }
+.call-mid .list { width:100%; min-height:0; align-self:flex-start; }
+.call-logo { display:flex; align-items:center; justify-content:center; width:100%; }
+.call-logo svg { width:58%; max-width:260px; }
+.subs { min-height:84px; padding:10px 16px 16px; display:flex; align-items:center; justify-content:center; text-align:center;
+  color:#fff; font-size:18px; font-weight:700; line-height:1.3;
+  text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000; }
+.subs b { color:#ffd84a; font-weight:700; }
+
+/* dialer */
+.dial { background:linear-gradient(180deg,#eef0f2,#cdd2d8); min-height:100%; display:flex; flex-direction:column; align-items:center; padding:14px 14px 18px; }
+.dial-num { width:100%; height:58px; background:#fff; border:1px solid #9aa3ad; border-radius:4px; box-shadow:inset 0 2px 4px rgba(0,0,0,0.15);
+  font-size:32px; line-height:56px; text-align:center; color:#222; letter-spacing:2px; overflow:hidden; white-space:nowrap; }
+.dial-match { height:26px; line-height:26px; font-size:16px; font-weight:600; color:#2f78cc; margin:4px 0 6px; }
+.keys { display:grid; grid-template-columns:repeat(3,1fr); gap:10px; width:100%; max-width:340px; }
+.key { height:62px; border:1px solid #8a939c; border-radius:8px; background:linear-gradient(180deg,#ffffff,#d4d9de);
+  box-shadow:0 2px 0 #7a838c; font-size:30px; color:#222; cursor:pointer;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; line-height:1; }
+.key small { font-size:10px; letter-spacing:2px; color:#666; margin-top:3px; min-height:10px; }
+.key:active { background:linear-gradient(180deg,#5aa2f0,#2f78cc); color:#fff; box-shadow:none; transform:translateY(2px); }
+.key:active small { color:#e0ecff; }
+.recent-title { width:100%; margin-top:16px; font-size:13px; font-weight:700; color:#666; text-transform:uppercase; letter-spacing:1px; }
+.recent { width:100%; display:flex; justify-content:space-between; padding:8px 2px; border-bottom:1px solid #b8bec4; font-size:16px; color:#333; cursor:pointer; }
+.recent span { color:#777; font-size:14px; }
+
+/* chat */
+.chat { padding:12px; display:flex; flex-direction:column; gap:8px; background:#eef1f4; min-height:100%; }
+.bub { max-width:78%; padding:9px 12px; border-radius:12px; font-size:16px; line-height:1.3; }
+.bub.in { align-self:flex-start; background:#fff; border:1px solid #d0d4d8; }
+.bub.out { align-self:flex-end; background:#3c84d8; color:#fff; }
+.reply-bar { display:flex; gap:6px; padding:6px; background:#d9dde2; }
+.reply-bar input { flex:1; font-size:16px; padding:8px 10px; border:1px solid #aab; border-radius:6px; }
+
+/* misc pages */
+.page { background:#fff; min-height:100%; padding:14px; color:#222; font-size:16px; line-height:1.4; }
+.page h3 { font-size:19px; margin-bottom:6px; }
+.page .card { border-bottom:1px solid #ddd; padding:10px 0; }
+.page .meta { font-size:12px; color:#888; margin-top:3px; }
+.webbar { background:#e9eaec; padding:8px; border-bottom:1px solid #ccc; }
+.webbar div { background:#fff; border:1px solid #bbb; border-radius:4px; padding:6px 10px; font-size:14px; color:#555; }
+.cam { background:#111; height:100%; display:flex; align-items:center; justify-content:center; position:relative; }
+.cam .vf { width:92%; height:92%; border:2px solid rgba(255,255,255,0.35); position:relative;
+  background:radial-gradient(ellipse at 50% 70%,#3a5a3a 0%,#1d2a36 60%,#0b0f14 100%); }
+.cam .vf::before,.cam .vf::after { content:''; position:absolute; background:rgba(255,255,255,0.4); }
+.cam .vf::before { left:50%; top:44%; width:2px; height:12%; }
+.cam .vf::after { top:50%; left:44%; height:2px; width:12%; }
+.cam .cnt { position:absolute; bottom:6%; right:6%; color:#fff; font-size:13px; opacity:0.7; }
+.flash { position:fixed; inset:0; background:#fff; opacity:0; pointer-events:none; transition:opacity .25s; z-index:50; }
+.flash.on { opacity:1; transition:none; }
+
+/* ---------- bottom bezel ---------- */
+.softkeys { flex-shrink:0; display:grid; grid-template-columns:1fr 1fr 1fr; height:66px;
+  background:linear-gradient(180deg,#2c2d2f 0%,#1c1d1e 55%,#101011 100%); border-top:1px solid #8a8c90; }
+.sk { display:flex; align-items:center; justify-content:center; cursor:pointer; position:relative; }
+.sk + .sk::before { content:''; position:absolute; left:0; top:8px; bottom:8px; width:1px; background:linear-gradient(180deg,transparent,#6a6c70 30%,#6a6c70 70%,transparent); }
+.sk svg { width:38px; height:38px; }
+.sk:active { background:#111; }
+.nav { flex-shrink:0; display:grid; grid-template-columns:1fr 1fr 1fr; height:52px; background:#000; }
+.nav div { display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.nav svg { width:24px; height:24px; }
+.nav div:active { opacity:0.6; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <div class="logo-row"><span id="logoTop"></span>iFruit</div>
+  <div class="status-row">
+    <div class="st-left"><div class="bars"><i></i><i></i><i></i><i></i></div>
+      <svg width="16" height="11" viewBox="0 0 16 11"><path fill="#fff" d="M4 11a4 4 0 0 1-.6-7.95A5 5 0 0 1 13 4a3.5 3.5 0 0 1-.5 7z"/></svg>
+      <span id="day">Dim</span></div>
+    <div class="st-time" id="time">22:02</div>
+    <div class="st-right"><div class="batt"><b></b></div></div>
+  </div>
+  <div class="screen">
+    <div class="title-bar" id="title">Écran principal</div>
+    <div class="body" id="body"></div>
+  </div>
+  <div class="softkeys">
+    <div class="sk" id="skL"></div>
+    <div class="sk" id="skM"></div>
+    <div class="sk" id="skR"></div>
+  </div>
+  <div class="nav">
+    <div onclick="openApp('internet')"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6" fill="none" stroke="#bbb" stroke-width="2.5"/><path d="M14.5 14.5 20 20" stroke="#bbb" stroke-width="3" stroke-linecap="round"/></svg></div>
+    <div onclick="goHome()" id="logoNav"></div>
+    <div onclick="back()"><svg viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6" fill="none" stroke="#bbb" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  </div>
+</div>
+<div class="flash" id="flash"></div>
+
+<script>
+/* ---------- original fruit mark ---------- */
+function fruit(color){
+  return `<svg viewBox="0 0 100 100"><g fill="${color}">
+    <path d="M10 50 H90 A40 40 0 0 1 10 50Z"/>
+    <path d="M14 45 A20 18 0 0 1 50 30 V45Z"/>
+    <path d="M54 45 V32 A20 18 0 0 1 86 45Z"/>
+    <path d="M48 28 C50 14 62 6 78 6 C70 10 60 16 54 28Z"/>
+  </g></svg>`;
+}
+document.getElementById('logoTop').innerHTML = fruit('#fff');
+document.getElementById('logoNav').innerHTML = `<div style="width:24px;height:24px">${fruit('#bbb')}</div>`;
+
+/* ---------- icons (original drawings) ---------- */
+const gloss = `<path d="M6 26 Q6 6 26 6 H74 Q94 6 94 26 V36 Q50 50 6 36Z" fill="#fff" opacity="0.07"/>`;
+function tile(c1,c2,inner,r=20){
+  const id='g'+Math.random().toString(36).slice(2,7);
+  return `<svg class="ico" viewBox="0 0 100 100"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs>
+  <rect x="4" y="4" width="92" height="92" rx="${r}" fill="url(#${id})"/>${inner}${gloss}</svg>`;
+}
+const ICONS = {
+  email: tile('#ff8a5a','#e8401e',`<rect x="19" y="30" width="62" height="42" rx="3" fill="#fff"/><path d="M19 32 50 55 81 32" fill="#f6ece6" stroke="#d86a4a" stroke-width="2.5" stroke-linejoin="round"/><path d="M20 71 43 51M80 71 57 51" stroke="#e8b8a6" stroke-width="2.5"/>`),
+  messages: tile('#74d856','#22941c',`<ellipse cx="50" cy="46" rx="31" ry="21" fill="#fff"/><path d="M30 58 24 74 44 64z" fill="#fff"/><ellipse cx="50" cy="40" rx="24" ry="10" fill="#fff" opacity="0.6"/>`),
+  journal: tile('#c87a42','#7e3e16',`<rect x="22" y="16" width="56" height="68" rx="4" fill="#8e4a1e"/><rect x="22" y="16" width="12" height="68" rx="3" fill="#5e2c0e"/><path d="M34 16v68" stroke="#3e1c08" stroke-width="1.5"/><rect x="38" y="22" width="36" height="56" rx="2" fill="#c27a44"/><circle cx="56" cy="42" r="9" fill="#3a1a08"/><path d="M41 72c1-11 7-17 15-17s14 6 15 17z" fill="#3a1a08"/>`),
+  contacts: tile('#3f8ff0','#155ad0',`<circle cx="50" cy="50" r="34" fill="#2f78e0" stroke="#fff" stroke-width="5"/><g fill="#9cc0f0"><circle cx="35" cy="45" r="7.5"/><path d="M22 70c1-10 6-15 13-15s10 3 12 8v7z"/><circle cx="65" cy="45" r="7.5"/><path d="M78 70c-1-10-6-15-13-15s-10 3-12 8v7z"/></g><g fill="#fff"><circle cx="50" cy="40" r="10"/><path d="M33 72c1-13 8-19 17-19s16 6 17 19z"/></g>`),
+  tasks: tile('#ffcf3a','#f07810',`<path d="M24 22h40v8H32v44h-8z" fill="#fff"/><rect x="38" y="34" width="40" height="46" fill="#fff"/><path d="M47 54l7 7 14-16" fill="none" stroke="#f08a1a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M47 70h22" stroke="#f08a1a" stroke-width="4" stroke-linecap="round"/>`),
+  settings: tile('#b4b8be','#7e838a',`<circle cx="50" cy="50" r="38" fill="#141414"/><g fill="#8a8e94"><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(0 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(15 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(30 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(45 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(60 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(75 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(90 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(105 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(120 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(135 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(150 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(165 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(180 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(195 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(210 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(225 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(240 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(255 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(270 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(285 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(300 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(315 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(330 50 50)"/><rect x="48" y="20" width="4" height="6" rx="1" transform="rotate(345 50 50)"/></g><circle cx="50" cy="50" r="25" fill="#8a8e94"/><circle cx="50" cy="50" r="18" fill="#141414"/><g stroke="#8a8e94" stroke-width="5">${[0,60,120].map(a=>`<path d="M50 32V68" transform="rotate(${a} 50 50)"/>`).join('')}</g><circle cx="50" cy="50" r="8" fill="#8a8e94"/><circle cx="50" cy="50" r="3.5" fill="#141414"/>`),
+  camera: tile('#d8d4e2','#c4bfd2',`<path d="M4 46H96V76Q96 96 76 96H24Q4 96 4 76Z" fill="#f2bc2a"/><path d="M8 56H92M8 64H92M8 72H92M8 80H92M10 88H90" stroke="#d9a018" stroke-width="1.5"/><rect x="58" y="14" width="16" height="16" fill="#151515"/><rect x="42" y="16" width="7" height="6" fill="#8a8698"/><rect x="12" y="24" width="7" height="6" rx="1" fill="#2a2a2a"/><circle cx="50" cy="58" r="25" fill="#efedf2" stroke="#a8a4b4" stroke-width="2"/><circle cx="50" cy="58" r="18" fill="#9a98a6"/><circle cx="50" cy="58" r="13" fill="#262a30"/><rect x="45" y="50" width="7" height="13" rx="3" fill="#2a5a9a"/><ellipse cx="50" cy="66" rx="5" ry="3" fill="#7ad8d0"/>`),
+  internet: tile('#4a9cf6','#1a5cd0',`<g fill="none" stroke="#fff" stroke-width="5"><circle cx="46" cy="48" r="27"/><ellipse cx="46" cy="48" rx="11" ry="27"/><path d="M19 48h54M24 34h44M24 62h44"/></g><path d="M56 52v32l8-8 6 12 6-3-6-12h11z" fill="#fff" stroke="#1a5cd0" stroke-width="2.5" stroke-linejoin="round"/>`),
+  jobs: tile('#3c3c40','#1c1c1e',`<path d="M50 14 88 82H12z" fill="#d8262a"/><path d="M19 62q31-24 62 0q-31 24-62 0z" fill="#fff"/><circle cx="50" cy="62" r="9" fill="#d8262a"/>`,14),
+};
+
+/* ---------- avatars (original placeholders) ---------- */
+let anonN = 0;
+function anon({hw=12, hh=15, sh=30, hair='short', light='#a8916c', dark='#2c241a', lx=40}={}){
+  const id = 'an'+(anonN++), cy = 27, L = Math.max(-4, 36-sh-6), R = Math.min(76, 36+sh+6);
+  const bust = `M${L} 74C${L} 61 ${L+8} 55 ${36-sh/2-3} 52C${30} 50 ${31} 47.5 ${31} 44.5`
+    + `C${36-hw+1} 41 ${36-hw} 35 ${36-hw} ${cy}A${hw} ${hh} 0 0 1 ${36+hw} ${cy}`
+    + `C${36+hw} 35 ${36+hw-1} 41 41 44.5C41 47.5 42 50 ${36+sh/2+3} 52C${R-8} 55 ${R} 61 ${R} 74Z`;
+  const top = cy-hh;
+  const hairPath = {
+    short: `M${36-hw-0.8} ${cy-1}C${36-hw-1} ${top-1} ${36+hw+1} ${top-1} ${36+hw+0.8} ${cy-1}C${36+hw-2} ${cy-6} ${36-hw+2} ${cy-6} ${36-hw-0.8} ${cy-1}Z`,
+    long:  `M${36-hw-1.5} ${cy}C${36-hw-2} ${top-2} ${36+hw+2} ${top-2} ${36+hw+1.5} ${cy}C${36+hw+3} ${cy+12} ${36+hw+4} ${cy+18} ${36+hw+7} ${cy+23}L${36-hw-7} ${cy+23}C${36-hw-4} ${cy+18} ${36-hw-3} ${cy+12} ${36-hw-1.5} ${cy}Z`,
+    bald:  '',
+    cap:   `M${36-hw-1} ${cy-3}C${36-hw-1} ${top-2} ${36+hw+1} ${top-2} ${36+hw+1} ${cy-3}ZM${36+hw-3} ${cy-5}h10a2 2 0 0 1 0 3.5h-10z`,
+    puff:  `M${36-hw-3} ${cy-1}C${36-hw-4} ${top-4} ${36+hw+4} ${top-4} ${36+hw+3} ${cy-1}C${36+hw} ${cy-6} ${36-hw} ${cy-6} ${36-hw-3} ${cy-1}Z`,
+  }[hair];
+  return `<svg viewBox="0 0 72 72" preserveAspectRatio="xMidYMid slice"><defs>
+    <radialGradient id="${id}b" cx="${lx/72}" cy="0.3" r="0.8"><stop offset="0" stop-color="${light}"/><stop offset="0.6" stop-color="${dark}"/><stop offset="1" stop-color="#0c0a08"/></radialGradient>
+    <linearGradient id="${id}s" x1="0.7" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#25211d"/><stop offset="0.45" stop-color="#141210"/><stop offset="1" stop-color="#080706"/></linearGradient>
+    <filter id="${id}f" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="0.6"/></filter>
+    <filter id="${id}g"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" seed="${anonN}"/><feColorMatrix values="0 0 0 0 0.5 0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0.1 0"/></filter>
+  </defs>
+  <rect x="-20" width="112" height="72" fill="url(#${id}b)"/>
+  <rect x="-20" width="112" height="72" filter="url(#${id}g)"/>
+  <g filter="url(#${id}f)" fill="url(#${id}s)"><path d="${bust}"/>${hairPath?`<path d="${hairPath}"/>`:''}</g>
+  <path d="M${36+hw-2} ${cy-hh+5}C${36+hw+1} ${cy-4} ${36+hw+1} ${cy+4} ${36+hw-1.5} ${cy+9}" fill="none" stroke="${light}" stroke-opacity="0.4" stroke-width="1.1" filter="url(#${id}f)"/>
+  <path d="M${R-10} 56C${R-5} 58 ${R-2} 62 ${R-1} 70" fill="none" stroke="${light}" stroke-opacity="0.22" stroke-width="1.2" filter="url(#${id}f)"/>
+  </svg>`;
+}
+const AV = {
+  emergency: `<svg viewBox="0 0 72 72"><rect width="72" height="72" fill="#2a3a7a"/><rect x="0" y="14" width="72" height="44" fill="#eee"/><text x="36" y="44" text-anchor="middle" font-family="Arial Black,Arial" font-weight="900" font-size="28" fill="#d0101c" font-style="italic">911</text><rect x="4" y="48" width="64" height="8" fill="#d0101c"/><text x="36" y="55" text-anchor="middle" font-family="Arial" font-weight="700" font-size="6.5" fill="#fff">URGENCES</text></svg>`,
+  taxi: `<svg viewBox="0 0 72 72"><rect width="72" height="72" fill="#ffd61a"/><text x="36" y="28" text-anchor="middle" font-family="Georgia" font-style="italic" font-weight="700" font-size="13" fill="#222">Centre</text><text x="36" y="44" text-anchor="middle" font-family="Arial" font-weight="900" font-size="14" fill="#222">TAXI</text><g fill="#222">${[...Array(9)].map((_,i)=>`<rect x="${i*8}" y="${56+(i%2)*6}" width="8" height="6"/><rect x="${i*8}" y="${62-(i%2)*6}" width="0" height="0"/>`).join('')}</g></svg>`,
+};
+AV.garage = `<svg viewBox="0 0 72 72"><rect width="72" height="72" fill="#1c2a44"/><circle cx="36" cy="32" r="20" fill="none" stroke="#e8a020" stroke-width="5"/><path d="M26 32h20M36 22v20" stroke="#e8a020" stroke-width="5" stroke-linecap="round"/><text x="36" y="66" text-anchor="middle" font-family="Arial" font-weight="900" font-size="9" fill="#fff">GARAGE</text></svg>`;
+AV.unknown = anon({hair:'bald',light:'#7a6e5c'});
+const contacts = [
+  {name:'Agent 14', phone:'555-0114', pic:anon({hair:'short',sh:31}),
+   lines:["Ligne sécurisée ? Bien.","J'ai une nouvelle opération pour toi.","Je t'envoie les détails. Ne me rappelle pas."]},
+  {name:'Amanda', phone:'555-0137', pic:anon({hair:'long',hw:10,hh:13,sh:26,light:'#b39a78',lx:32}),
+   lines:["Oui, quoi ?","Je sors de mon cours de yoga, je n'ai pas le temps.","On en parle ce soir."]},
+  {name:'Franklin', phone:'555-0186', pic:anon({hair:'cap',sh:30,light:'#9c8a6a',lx:34}),
+   lines:["Yo, quoi de neuf ?","Je suis au garage, passe quand tu veux.","Ok, à plus tard."]},
+  {name:'Jimmy', phone:'555-0158', pic:anon({hair:'puff',hw:11.5,hh:13,sh:32,light:'#a48c66'}),
+   lines:["Quoi ?! Je suis en pleine partie là !","Dis, tu pourrais me prêter un peu d'argent ?","Bon ok, laisse tomber..."]},
+  {name:'Lamar', phone:'555-0122', pic:anon({hair:'bald',hw:10.5,hh:13.5,sh:29,light:'#968262',lx:30}),
+   lines:["Ouais mon gars !","J'ai une affaire en or pour nous deux.","Rappelle-moi, sérieux !"]},
+  {name:'Lester', phone:'555-0145', pic:anon({hair:'short',hw:12,hh:14,sh:33,light:'#8a7a60'}),
+   lines:["Pas au téléphone, tu le sais bien.","Viens me voir, on discutera.","Et assure-toi de ne pas être suivi."]},
+  {name:'Michael', phone:'555-0153', pic:anon({hair:'short',hw:11,hh:15,sh:32,light:'#ae9672',lx:44}),
+   lines:["Ouais ?","Je suis au bord de la piscine, j'essaie de me détendre.","On se parle plus tard."]},
+  {name:'Tracey', phone:'555-0171', pic:anon({hair:'long',hw:9.5,hh:12.5,sh:25,light:'#bca07a',lx:44}),
+   lines:["Salut ! Je suis trop occupée là.","Je tourne une vidéo pour ma chaîne.","Bisous, bye !"]},
+  {name:'Trevor', phone:'555-0138', pic:anon({hair:'bald',hw:12,hh:14,sh:33,light:'#a08866',lx:36}),
+   lines:["QUI EST-CE ?","Ah, c'est toi. Je suis dans le désert, tout va bien.","Rien de suspect ici. Salut !"]},
+  {name:'Dave Norton', phone:'555-0161', pic:anon({hair:'short',hw:11,hh:14,sh:31,light:'#9a8868',lx:34}),
+   lines:["Tu ne m'as jamais appelé, compris ?","On a un problème, il faut qu'on se voie.","Je te recontacte."]},
+  {name:'Devin Weston', phone:'555-0177', pic:anon({hair:'short',hw:10.5,hh:15,sh:29,light:'#b49c76',lx:42}),
+   lines:["Je suis en réunion, sois bref.","Le temps, c'est de l'argent. Mon argent.","On se rappelle."]},
+  {name:'Dr. Friedlander', phone:'555-0119', pic:anon({hair:'bald',hw:11,hh:14.5,sh:30,light:'#a69070',lx:38}),
+   lines:["Cabinet du docteur, j'écoute.","Il faudrait reprendre une séance cette semaine.","Je vous facturerai cet appel."]},
+  {name:'Martin Madrazo', phone:'555-0192', pic:anon({hair:'cap',hw:12.5,hh:14,sh:34,light:'#9c8662',lx:36}),
+   lines:["Qui me dérange ?","J'ai peut-être un travail pour toi.","Ne me fais pas attendre."]},
+  {name:'Ron', phone:'555-0127', pic:anon({hair:'puff',hw:11,hh:13.5,sh:30,light:'#a08a68',lx:40}),
+   lines:["Allô ? Qui est à l'appareil ?","J'ai capté des fréquences bizarres cette nuit...","Bon, je dois raccrocher, on m'écoute peut-être."]},
+  {name:'Simeon', phone:'555-0169', pic:anon({hair:'bald',hw:11.5,hh:14,sh:31,light:'#ac9470',lx:44}),
+   lines:["Mon ami ! Tu veux une voiture ?","J'ai des offres incroyables cette semaine.","Passe à la concession !"]},
+  {name:'Solomon', phone:'555-0181', pic:anon({hair:'long',hw:11,hh:14,sh:31,light:'#b09876',lx:38}),
+   lines:["Ah, mon cher ami !","Je prépare un nouveau film, un chef-d'œuvre.","Je te rappelle pour les détails."]},
+  {name:'Steve Haines', phone:'555-0109', pic:anon({hair:'short',hw:10.5,hh:14.5,sh:30,light:'#a48e6c',lx:46}),
+   lines:["Agent Haines. Qu'est-ce que tu veux ?","J'ai besoin de toi pour un petit service.","Ne me déçois pas."]},
+  {name:'Tonya', phone:'555-0133', pic:anon({hair:'long',hw:10,hh:13,sh:26,light:'#a89070',lx:36}),
+   lines:["Hé, c'est toi ?","J'ai encore besoin d'un coup de main avec la dépanneuse.","Rappelle-moi vite !"]},
+  {name:'Wade', phone:'555-0148', pic:anon({hair:'puff',hw:10.5,hh:13,sh:28,light:'#9e8a6a',lx:42}),
+   lines:["Salut ! C'est Wade !","Je suis perdu, je sais pas où je suis.","Ah non, c'est bon, j'ai trouvé !"]},
+  {name:'Los Santos Customs', phone:'555-0175', pic:AV.garage, sure:true,
+   lines:["Garage, bonjour !","On peut s'occuper de votre véhicule aujourd'hui.","Passez quand vous voulez."]},
+  {name:'Taxi du centre', phone:'555-0100', pic:AV.taxi, sure:true,
+   lines:["Taxi du centre, bonjour.","Une voiture part vous chercher à votre position.","Elle arrive dans quelques minutes."]},
+  {name:"Services d'urgence", phone:'911', pic:AV.emergency, emergency:true, sure:true},
+].sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+const byName = n => contacts.find(c=>c.name===n);
+const userPhotos = {};
+try { Object.assign(userPhotos, JSON.parse(localStorage.getItem('ifruit-photos')||'{}')); } catch(e){}
+function picOf(c){
+  const u = userPhotos[c.name];
+  return u ? `<img src="${u}" alt="" style="width:100%;height:100%;object-fit:cover;display:block">` : c.pic;
+}
+function pickPhoto(c, done){
+  const inp = document.createElement('input');
+  inp.type='file'; inp.accept='image/*';
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0]; if(!f) return;
+    const img = new Image();
+    img.onload = () => {
+      const cv=document.createElement('canvas'); cv.width=cv.height=160;
+      const m=Math.min(img.width,img.height);
+      cv.getContext('2d').drawImage(img,(img.width-m)/2,(img.height-m)/2,m,m,0,0,160,160);
+      userPhotos[c.name]=cv.toDataURL('image/jpeg',0.85);
+      try { localStorage.setItem('ifruit-photos', JSON.stringify(userPhotos)); } catch(e){}
+      URL.revokeObjectURL(img.src); done();
+    };
+    img.src = URL.createObjectURL(f);
+  };
+  inp.click();
+}
+
+/* ---------- data ---------- */
+const threads = [
+  {c:'Agent 14', msgs:[{in:1,t:"Le colis est en place. On attend ton signal."}]},
+  {c:'Lester', msgs:[{in:1,t:"Rendez-vous demain 9h. Viens seul."},{in:0,t:"Ok, j'y serai."}]},
+  {c:'Franklin', msgs:[{in:1,t:"Tu viens au garage ce soir ?"}]},
+  {c:'Lamar', msgs:[{in:1,t:"Mon gars, rappelle-moi, j'ai un plan !"}]},
+  {c:'Tracey', msgs:[{in:1,t:"Regarde ma dernière vidéo !!"}]},
+];
+const mails = [
+  {from:'Banque',subj:'Virement reçu',body:'Un virement de 25 000 $ a été crédité sur votre compte.'},
+  {from:'Concession auto',subj:'Votre nouvelle voiture',body:'Votre véhicule est prêt à être livré au garage.'},
+  {from:'Agence immobilière',subj:'Nouvelle propriété',body:'Un appartement avec vue sur la ville vient de se libérer.'},
+];
+const tasks = ['Récupérer la voiture au garage','Passer à la banque','Appeler Agent 14','Acheter des munitions'];
+const jobs = ['Course de rue - Centre-ville','Livraison express','Course de bateaux','Mission de sauvetage'];
+const settings = [
+  {k:'Sonnerie', v:['Marimba','Carillon','Rétro','Électro','Silencieux']},
+  {k:'Thème', v:['Bleu','Vert','Rouge','Orange','Gris']},
+  {k:'Vibreur', v:['Activé','Désactivé']},
+  {k:'Mode veille', v:['Désactivé','Activé']},
+  {k:'Sons des touches', v:['Activé','Désactivé']},
+];
+const setIdx = settings.map(()=>0);
+const THEMES = {Bleu:['#2f7fe6','#1a5fd6','#6fb0f2','#3c84d8'],Vert:['#3cb85a','#1f8a3a','#7ad88a','#2e9a48'],Rouge:['#e0443a','#b01a1a','#f08070','#c8302a'],Orange:['#f09a3a','#d06a10','#f8c07a','#e07a1a'],Gris:['#7a828c','#4a525c','#a8b0b8','#5a626c']};
+
+/* ---------- softkey glyphs ---------- */
+function handset(c){ return `<svg viewBox="0 0 24 24"><path d="M6.6 10.8c1.4 2.8 3.8 5.1 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2 1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1C10.6 21 3 13.4 3 4c0-.6.4-1 1-1h3.5c.6 0 1 .4 1 1 0 1.2.2 2.4.6 3.6.1.3 0 .7-.2 1z" fill="${c}"/></svg>`; }
+const spkSvg = on => `<svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9z" fill="${on?'#3cc8ee':'#888'}"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="${on?'#3cc8ee':'#888'}" stroke-width="2" stroke-linecap="round"/></svg>`;
+const muteSvg = on => `<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" fill="${on?'#f04040':'#888'}"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4" fill="none" stroke="${on?'#f04040':'#888'}" stroke-width="2" stroke-linecap="round"/>${on?'<path d="M4 4l16 16" stroke="#f04040" stroke-width="2.5" stroke-linecap="round"/>':''}</svg>`;
+const K = {
+  plus:`<svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke="#3ad03a" stroke-width="3.5" stroke-linecap="round"/></svg>`,
+  back:`<svg viewBox="0 0 24 24"><path d="M10.5 2.5 2 9.5l8.5 7z" fill="#e8302a"/><path d="M9 9.5h3.5a7.5 7.5 0 0 1 7.5 7.5v5" fill="none" stroke="#e8302a" stroke-width="5"/></svg>`,
+  hang:`<svg viewBox="0 0 24 24"><path d="M1 13.5C4 10.3 8 9 12 9s8 1.3 11 4.5l-2.6 3.2-3.8-1.6v-3c-1.8-.6-3.5-.8-4.6-.8s-2.8.2-4.6.8v3l-3.8 1.6z" fill="#e8302a"/></svg>`,
+  call:handset('#3ac83a'),
+  answer:handset('#3ad03a'),
+  keypad:`<svg viewBox="0 0 24 24"><g fill="#3aa0ea">${[0,1,2].map(r=>[0,1,2].map(c=>`<circle cx="${5+c*7}" cy="${5+r*7}" r="2.9"/>`).join('')).join('')}</g></svg>`,
+  del:`<svg viewBox="0 0 24 24"><path d="M8 5h12a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H8l-6-7z" fill="none" stroke="#ddd" stroke-width="2" stroke-linejoin="round"/><path d="M11 9l6 6M17 9l-6 6" stroke="#ddd" stroke-width="2" stroke-linecap="round"/></svg>`,
+  shoot:`<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="#fff" stroke-width="2.5"/><circle cx="12" cy="12" r="5" fill="#fff"/></svg>`,
+};
+
+/* ---------- engine ---------- */
+let stack = [], cur = null, sel = 0, callTimer = null, photos = 0;
+const $ = id => document.getElementById(id);
+
+function setKeys(l,m,r){
+  [['skL',l],['skM',m],['skR',r]].forEach(([id,k])=>{
+    const el=$(id); el.innerHTML = k ? (k.svg || K[k.g]) : ''; el.onclick = k ? k.f : null;
+  });
+}
+function show(view, push=true){
+  if(push && cur) stack.push(cur);
+  cur = view; view.render();
+}
+function back(){
+  if(cur && cur.onBack) cur.onBack();
+  if(stack.length){ cur = stack.pop(); if(cur===Home) SND.close(); cur.render(); }
+}
+function goHome(){
+  if(inCall) return;
+  [cur,...stack].forEach(v=>v && v.onBack && v.onBack());
+  if(cur!==Home) SND.close();
+  stack=[]; cur=null; sel=0; show(Home,false);
+}
+document.addEventListener('pointerdown', e=>{
+  ac();
+  if(e.target.closest('.sk:not(:empty), .nav div, .row, .recent')) SND.click();
+}, true);
+
+const titleBar = (txt,grey) => { const t=$('title'); t.textContent=txt; t.className='title-bar'+(grey?' grey':''); };
+
+/* home */
+const APPS = [
+  {id:'email',label:'E-mail',badge:mails.length},
+  {id:'messages',label:'Messages',badge:11},
+  {id:'journal',label:'Journal'},
+  {id:'contacts',label:'Contacts'},
+  {id:'tasks',label:'Liste de tâches',badge:tasks.length},
+  {id:'settings',label:'Réglages'},
+  {id:'camera',label:'Appareil photo'},
+  {id:'internet',label:'Internet'},
+  {id:'jobs',label:'Missions',badge:1},
+];
+let homeSel = 0;
+const Home = {
+  render(){
+    titleBar('Écran principal');
+    $('body').className='body home-bg';
+    $('body').innerHTML = `<div class="grid">${APPS.map((a,i)=>`
+      <div class="app${i===homeSel?' sel':''}" onclick="openApp('${a.id}')">${ICONS[a.id]}${a.badge?`<div class="badge">${a.badge}</div>`:''}</div>`).join('')}</div>`;
+    setKeys(null,{g:'plus',f:()=>openApp(APPS[homeSel].id)},null);
+  }
+};
+function tapApp(i){
+  if(i===homeSel) return openApp(APPS[i].id);
+  homeSel=i; SND.click(); Home.render();
+}
+function openApp(id){
+  homeSel = APPS.findIndex(a=>a.id===id);
+  SND.open();
+  const v = {email:Email,messages:Messages,journal:Journal,save:QuickSave,contacts:Contacts,tasks:Tasks,settings:Settings,camera:Camera,internet:Internet,jobs:Jobs}[id];
+  show(v);
+}
+
+/* generic list builder */
+function listView(title, rows, onPick, opts={}){
+  sel = Math.min(sel, rows.length-1);
+  titleBar(title);
+  $('body').className='body';
+  $('body').innerHTML = `<div class="list">${rows.map((r,i)=>`
+    <div class="row${i===sel?' sel':''}" data-i="${i}">
+      ${r.pic?`<div class="pic">${r.pic}</div>`:''}
+      <div class="txt" ${r.pic?'':'style="align-self:center;padding:0 10px"'}><div class="name">${r.name}</div>${r.sub?`<div class="sub">${r.sub}</div>`:''}</div>
+      ${r.val?`<div class="val">${r.val}</div>`:''}
+    </div>`).join('')}</div>`;
+  $('body').querySelectorAll('.row').forEach(el=>el.onclick=(ev)=>{
+    const i=+el.dataset.i;
+    if(opts.onPhoto && i===sel && ev.target.closest('.pic')) return opts.onPhoto(i);
+    if(i===sel || opts.direct) onPick(i); else { sel=i; listView(title,rows,onPick,opts); }
+  });
+  setKeys(opts.left||null,{g:opts.mid||'plus',f:()=>onPick(sel)},{g:'back',f:back});
+  const s=$('body').querySelector('.row.sel'); if(s && opts.keepScroll!==false) s.scrollIntoView({block:'nearest'});
+}
+
+const Contacts = {
+  render(){ listView('Contacts', contacts.map(c=>({name:c.name,pic:picOf(c)})), i=>callView(contacts[i]),
+    {mid:'call', left:{g:'keypad',f:()=>show(Dialer)}, onPhoto:i=>pickPhoto(contacts[i],()=>Contacts.render())}); },
+  onBack(){ sel=0; }
+};
+
+/* ---------- sound (Web Audio) ---------- */
+let actx = null, loud = false;
+function ac(){
+  try { if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); } catch(e){ actx=null; }
+  return actx;
+}
+function tone(freqs, dur, vol=0.08, delay=0, type='sine'){
+  const a=ac(); if(!a) return;
+  const t0=a.currentTime+delay, g=a.createGain();
+  const v=vol*(loud?2.2:1);
+  g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(v,t0+0.02);
+  g.gain.setValueAtTime(v,Math.max(t0+0.021,t0+dur-0.03)); g.gain.linearRampToValueAtTime(0,Math.max(t0+0.03,t0+dur));
+  g.connect(a.destination);
+  freqs.forEach(f=>{ const o=a.createOscillator(); o.type=type; o.frequency.value=f; o.connect(g); o.start(t0); o.stop(t0+dur+0.02); });
+}
+const DTMF = {'1':[697,1209],'2':[697,1336],'3':[697,1477],'4':[770,1209],'5':[770,1336],'6':[770,1477],'7':[852,1209],'8':[852,1336],'9':[852,1477],'*':[941,1209],'0':[941,1336],'#':[941,1477]};
+function mallet(f, d, vol=0.09){
+  const a=ac(); if(!a) return;
+  const t0=a.currentTime+d, v=vol*(loud?2.2:1);
+  [[1,1,0.9],[4,0.35,0.12],[10,0.08,0.04]].forEach(([m,amp,len])=>{
+    const o=a.createOscillator(), g=a.createGain();
+    o.type='sine'; o.frequency.value=f*m;
+    g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(v*amp,t0+0.004);
+    g.gain.exponentialRampToValueAtTime(0.0001,t0+len);
+    o.connect(g); g.connect(a.destination); o.start(t0); o.stop(t0+len+0.05);
+  });
+}
+function noise(dur, vol=0.12, delay=0, hp=1500){
+  const a=ac(); if(!a) return;
+  const n=Math.floor(a.sampleRate*dur), buf=a.createBuffer(1,n,a.sampleRate), d=buf.getChannelData(0);
+  for(let i=0;i<n;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3);
+  const src=a.createBufferSource(), f=a.createBiquadFilter(), g=a.createGain();
+  src.buffer=buf; f.type='highpass'; f.frequency.value=hp; g.gain.value=vol*(loud?2:1);
+  src.connect(f); f.connect(g); g.connect(a.destination); src.start(a.currentTime+delay);
+}
+function sweep(f1, f2, dur, vol=0.05){
+  const a=ac(); if(!a) return;
+  const o=a.createOscillator(), g=a.createGain(), t=a.currentTime;
+  o.type='sine'; o.frequency.setValueAtTime(f1,t); o.frequency.exponentialRampToValueAtTime(f2,t+dur);
+  g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+dur+0.02);
+}
+const N = n => 440*Math.pow(2,(n-69)/12);
+const RINGS = {
+  'Marimba': () => [[76,0],[79,.13],[84,.26],[83,.39],[79,.52],[76,.78],[79,.91],[84,1.04],[86,1.17],[84,1.3]].forEach(([n,d])=>mallet(N(n),d)),
+  'Carillon': () => [88,91,84,93,86,89,96,91].forEach((n,i)=>tone([N(n)],0.9,0.035,i*0.17+Math.random()*0.05,'sine')),
+  'Rétro': () => [0,0.12,0.24,0.6,0.72,0.84].forEach(d=>tone([1046],0.08,0.05,d,'square')),
+  'Électro': () => [[64,0],[67,.15],[71,.3],[76,.45],[71,.6],[67,.75]].forEach(([n,d])=>tone([N(n),N(n+12)],0.12,0.04,d,'sawtooth')),
+  'Silencieux': () => {},
+};
+const keysOn = () => setIdx[4]===0;
+const SND = {
+  click: () => keysOn() && tone([2200],0.025,0.035,0,'triangle'),
+  open: () => keysOn() && sweep(500,1400,0.12,0.045),
+  close: () => keysOn() && sweep(1300,450,0.12,0.045),
+  text: () => { mallet(N(88),0,0.08); mallet(N(93),0.14,0.08); },
+  send: () => sweep(700,2200,0.18,0.035),
+  shutter: () => { noise(0.06,0.18,0,2000); noise(0.09,0.14,0.08,1200); },
+  ringPreview: () => RINGS[settings[0].v[setIdx[0]]](),
+  key: k => tone(DTMF[k],0.13,0.07),
+  ringback: () => tone([425],1.2,0.06),
+  ringtone: () => { RINGS[settings[0].v[setIdx[0]]](); if(setIdx[2]===0 && navigator.vibrate) navigator.vibrate([400,200,400]); },
+  connect: () => tone([880],0.08,0.05),
+  hang: () => [0,0.18,0.36].forEach(d=>tone([480,620],0.12,0.06,d)),
+  beep: () => tone([1000],0.5,0.07),
+  sit: () => [[950,0],[1400,0.3],[1800,0.6]].forEach(([f,d])=>tone([f],0.28,0.06,d)),
+};
+
+/* ---------- calls ---------- */
+let inCall = false;
+const recents = [];
+function callView(c, incoming=false){
+  if(inCall) return;
+  inCall = true;
+  recents.unshift({name:c.name, phone:c.phone, dir:incoming?'Entrant':'Sortant', t:$('time').textContent});
+  if(recents.length>5) recents.pop();
+  let secs=0, mute=false, over=false;
+  const T=[], I=[];
+  const later=(f,ms)=>T.push(setTimeout(f,ms)), every=(f,ms)=>{ f(); I.push(setInterval(f,ms)); };
+  const stop=()=>{ T.forEach(clearTimeout); I.forEach(clearInterval); T.length=I.length=0; };
+  const st = txt => { const e=$('cst'); if(e) e.textContent=txt; };
+  const sub = (txt, who) => { const e=$('subs'); if(e) e.innerHTML = txt ? (who?`<span><b>${esc(who)} :</b> ${esc(txt)}</span>`:`<span>${esc(txt)}</span>`) : ''; };
+  const dots = base => { let n=0; I.push(setInterval(()=>{ n=(n+1)%4; st(base+'.'.repeat(n)); },450)); st(base); };
+  const keysActive = () => setKeys(
+    {svg:spkSvg(loud), f:()=>{ loud=!loud; keysActive(); }},
+    {svg:muteSvg(mute), f:()=>{ mute=!mute; keysActive(); }},
+    {g:'hang', f:()=>hang('Appel terminé')});
+
+  function hang(msg){
+    if(over) return; over=true; stop(); SND.hang();
+    st(msg); sub('');
+    const p=$('body').querySelector('.call-head .pic'); if(p) p.classList.remove('ring');
+    setKeys(null,null,null);
+    setTimeout(()=>{ if(cur===view) back(); },1100);
+  }
+  function connect(){
+    stop(); SND.connect(); st('Connecté');
+    const tm=$('ctm');
+    every(()=>{ if(tm) tm.textContent=Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0'); secs++; },1000);
+    keysActive();
+    if(c.emergency) return emergencyMenu();
+    if(c.unknown){ SND.sit(); sub("Le numéro que vous avez composé n'est pas attribué."); return later(()=>hang('Appel terminé'),3500); }
+    let i=0;
+    const next=()=>{
+      if(i<c.lines.length){ sub(c.lines[i++], c.name); later(next,2700); }
+      else { sub(''); later(()=>hang('Correspondant a raccroché'),600); }
+    };
+    later(next,700);
+  }
+  function emergencyMenu(){
+    sub('911, quelle est votre urgence ?','Opératrice');
+    const opts=[['Police','Une patrouille de police est en route.'],['Ambulance','Une ambulance est en route.'],['Pompiers','Les pompiers arrivent.']];
+    const mid=$('cmid');
+    mid.innerHTML=`<div class="list">${opts.map((o,i)=>`<div class="row${i===0?' sel':''}" data-i="${i}"><div class="txt" style="padding-left:12px"><div class="name">${o[0]}</div></div></div>`).join('')}</div>`;
+    let s=0, done=false;
+    const pick=i=>{
+      if(done) return; done=true;
+      mid.innerHTML=`<div class="call-logo">${fruit('#111')}</div>`;
+      sub(opts[i][1],'Opératrice'); keysActive();
+      later(()=>hang('Appel terminé'),3200);
+    };
+    mid.querySelectorAll('.row').forEach(el=>el.onclick=()=>{
+      const i=+el.dataset.i;
+      if(i===s) return pick(i);
+      mid.querySelector('.row.sel').classList.remove('sel'); el.classList.add('sel'); s=i;
+    });
+    setKeys({svg:spkSvg(loud),f:()=>{}},{g:'call',f:()=>pick(s)},{g:'hang',f:()=>hang('Appel terminé')});
+  }
+
+  const view = {
+    render(){
+      titleBar(c.name,true);
+      $('body').className='body call-bg';
+      $('body').innerHTML = `<div class="call-head"><div class="pic${incoming?' ring':''}">${picOf(c)}</div>
+          <div><div class="state" id="cst"></div><div class="timer" id="ctm"></div><div class="num">${esc(c.phone||'')}</div></div></div>
+        <div class="call-mid" id="cmid"><div class="call-logo">${fruit('#111')}</div></div>
+        <div class="subs" id="subs"></div>`;
+      if(incoming){
+        dots('Appel entrant');
+        every(SND.ringtone,2600);
+        setKeys({g:'answer',f:()=>{ $('body').querySelector('.call-head .pic').classList.remove('ring'); connect(); }},null,
+                {g:'hang',f:()=>hang('Appel refusé')});
+        later(()=>hang('Appel manqué'),20000);
+      } else {
+        dots('Appel en cours');
+        every(SND.ringback,3000);
+        setKeys(null,null,{g:'hang',f:()=>hang('Appel annulé')});
+        const sure = c.sure || c.unknown;
+        const r = Math.random();
+        if(!sure && r<0.12){
+          later(()=>{ stop(); st('Occupé'); every(()=>tone([425],0.4,0.06),800); setKeys(null,null,{g:'hang',f:()=>hang('Appel terminé')});
+            later(()=>hang('Occupé'),4200); }, 2500);
+        } else if(!sure && r<0.3){
+          later(()=>{ stop(); st('Messagerie'); keysActive();
+            sub(`Vous êtes bien sur la messagerie de ${c.name}. Laissez un message après le bip.`);
+            later(SND.beep,3200); later(()=>hang('Appel terminé'),6500); }, 7000);
+        } else later(connect, 2500+Math.random()*3000);
+      }
+    },
+    onBack(){ stop(); inCall=false; }
+  };
+  show(view);
+}
+function incomingCall(){
+  const pool=contacts.filter(c=>!c.emergency && !c.sure);
+  callView(pool[Math.floor(Math.random()*pool.length)], true);
+}
+
+/* dialer */
+let dialed = '';
+const Dialer = {
+  render(){
+    titleBar('Clavier');
+    $('body').className='body';
+    const keys=[['1',''],['2','ABC'],['3','DEF'],['4','GHI'],['5','JKL'],['6','MNO'],['7','PQRS'],['8','TUV'],['9','WXYZ'],['*',''],['0','+'],['#','']];
+    $('body').innerHTML = `<div class="dial"><div class="dial-num" id="dn"></div><div class="dial-match" id="dm"></div>
+      <div class="keys">${keys.map(([k,s])=>`<div class="key" data-k="${k}">${k}<small>${s}</small></div>`).join('')}</div>
+      ${recents.length?`<div class="recent-title">Récents</div>${recents.map((r,i)=>`<div class="recent" data-r="${i}">${esc(r.name)}<span>${r.dir} · ${r.t}</span></div>`).join('')}`:''}</div>`;
+    $('body').querySelectorAll('.key').forEach(el=>el.onclick=()=>{ if(dialed.length<14){ dialed+=el.dataset.k; SND.key(el.dataset.k); upd(); } });
+    $('body').querySelectorAll('.recent').forEach(el=>el.onclick=()=>{ const r=recents[+el.dataset.r]; dialed=(r.phone||'').replace(/[^\d*#]/g,''); upd(); });
+    const match=()=>{ const d=dialed.replace(/\D/g,''); return d ? contacts.find(c=>c.phone.replace(/\D/g,'')===d) : null; };
+    const upd=()=>{ $('dn').textContent=dialed; const m=match(); $('dm').textContent=m?m.name:''; };
+    upd();
+    setKeys({g:'del',f:()=>{ dialed=dialed.slice(0,-1); upd(); }},
+      {g:'call',f:()=>{
+        if(!dialed) return;
+        const c = match() || {name:dialed, phone:dialed, pic:AV.unknown, unknown:true};
+        dialed=''; callView(c);
+      }},
+      {g:'back',f:()=>{ dialed=''; back(); }});
+  }
+};
+
+/* messages */
+const Messages = {
+  render(){ listView('Messages', threads.map(t=>({name:t.c,pic:picOf(byName(t.c)),sub:t.msgs[t.msgs.length-1].t})), i=>openThread(i)); },
+  onBack(){ sel=0; }
+};
+function openThread(i){
+  const th=threads[i], c=byName(th.c);
+  show({
+    render(){
+      titleBar(c.name);
+      $('body').className='body';
+      $('body').innerHTML = `<div class="chat" id="chat">${th.msgs.map(m=>`<div class="bub ${m.in?'in':'out'}">${esc(m.t)}</div>`).join('')}</div>`;
+      const bar=document.createElement('div'); bar.className='reply-bar';
+      bar.innerHTML='<input id="rep" placeholder="Répondre..." enterkeyhint="send">';
+      $('body').appendChild(bar);
+      $('rep').onkeydown=e=>{ if(e.key==='Enter') send(); };
+      const send=()=>{
+        const v=$('rep').value.trim(); if(!v) return;
+        th.msgs.push({in:0,t:v}); SND.send(); this.render();
+        setTimeout(()=>{ SND.text(); th.msgs.push({in:1,t:['Reçu.','Ok, à plus tard.','On en parle au téléphone.','Ça marche !'][Math.floor(Math.random()*4)]}); if(cur===this) this.render(); },1500);
+      };
+      setKeys({g:'call',f:()=>callView(c)},{g:'plus',f:send},{g:'back',f:back});
+      $('body').scrollTop=1e5;
+    }
+  });
+}
+function esc(s){ return s.replace(/[&<>"]/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
+
+/* email */
+const Email = {
+  render(){ listView('E-mail', mails.map(m=>({name:m.from,sub:m.subj})), i=>{
+    const m=mails[i];
+    show({render(){ titleBar(m.from); $('body').className='body';
+      $('body').innerHTML=`<div class="page"><h3>${m.subj}</h3><div class="meta">De : ${m.from}</div><p style="margin-top:12px">${m.body}</p></div>`;
+      setKeys(null,null,{g:'back',f:back}); }});
+  }); },
+  onBack(){ sel=0; }
+};
+
+/* tasks / jobs / journal */
+const Tasks = { render(){ listView('Liste de tâches', tasks.map(t=>({name:t})), ()=>{}); }, onBack(){ sel=0; } };
+const Jobs = { render(){ listView('Missions', jobs.map(t=>({name:t,sub:'Sessions disponibles'})), ()=>{}); }, onBack(){ sel=0; } };
+const QuickSave = {
+  render(){
+    let saves=[]; try { saves=JSON.parse(localStorage.getItem('ifruit-saves')||'[]'); } catch(e){}
+    const rows=[0,1,2,3].map(i=>({name:'Emplacement '+(i+1), sub:saves[i]||'Vide'}));
+    listView('Sauvegarde rapide', rows, i=>{
+      const d=new Date();
+      saves[i]=`Sauvegardé le ${d.toLocaleDateString('fr-FR')} à ${$('time').textContent}`;
+      try { localStorage.setItem('ifruit-saves', JSON.stringify(saves)); } catch(e){}
+      SND.text(); QuickSave.render();
+    }, {direct:true});
+  },
+  onBack(){ sel=0; }
+};
+const Journal = {
+  render(){ titleBar('Journal'); $('body').className='body';
+    $('body').innerHTML=`<div class="page">
+      <div class="card"><b>Aujourd'hui</b><div class="meta">Rencontre avec Agent 14 au port.</div></div>
+      <div class="card"><b>Hier</b><div class="meta">Voiture récupérée chez Garage Benny.</div></div>
+      <div class="card"><b>Lundi</b><div class="meta">Dîner chez Maman.</div></div></div>`;
+    setKeys(null,null,{g:'back',f:back}); }
+};
+
+/* settings */
+const Settings = {
+  render(){
+    listView('Réglages', [...settings.map((s,i)=>({name:s.k,val:s.v[setIdx[i]]})), {name:'Simuler un appel entrant',val:'›'}], i=>{
+      if(i===settings.length){ ac(); goHome(); setTimeout(()=>{ if(!inCall) incomingCall(); },3000); return; }
+      setIdx[i]=(setIdx[i]+1)%settings[i].v.length;
+      if(i===0) SND.ringPreview();
+      if(i===1) applyTheme(settings[1].v[setIdx[1]]);
+      Settings.render();
+    }, {direct:true});
+  },
+  onBack(){ sel=0; }
+};
+function applyTheme(n){
+  const [a,b,c,d]=THEMES[n], st=document.getElementById('theme')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'theme'}));
+  st.textContent=`.home-bg{background:linear-gradient(115deg,rgba(255,255,255,.1) 0 22%,transparent 22%),linear-gradient(60deg,transparent 0 55%,rgba(0,0,0,.1) 55% 78%,transparent 78%),linear-gradient(180deg,${a},${b})!important}
+  .title-bar:not(.grey){background:linear-gradient(180deg,${c},${d})!important}
+  .row.sel{background:linear-gradient(180deg,${c},${d})!important}`;
+}
+
+/* camera */
+const Camera = {
+  render(){ titleBar('Appareil photo'); $('body').className='body';
+    $('body').innerHTML=`<div class="cam"><div class="vf"><div class="cnt" id="pc">${photos} photo(s)</div></div></div>`;
+    setKeys(null,{g:'shoot',f:()=>{ SND.shutter(); const f=$('flash'); f.classList.add('on'); setTimeout(()=>f.classList.remove('on'),80); photos++; $('pc').textContent=photos+' photo(s)'; }},{g:'back',f:back}); }
+};
+
+/* internet */
+const Internet = {
+  render(){ titleBar('Internet'); $('body').className='body';
+    $('body').innerHTML=`<div class="webbar"><div>www.recherche.ls</div></div><div class="page">
+      <div class="card"><h3>Braquage spectaculaire en centre-ville</h3><div class="meta">Actualités · il y a 2 h</div></div>
+      <div class="card"><h3>La bourse locale atteint un record</h3><div class="meta">Finance · il y a 5 h</div></div>
+      <div class="card"><h3>Nouvelle supercar dévoilée au salon</h3><div class="meta">Auto · hier</div></div>
+      <div class="card"><h3>Météo : grand soleil sur la côte</h3><div class="meta">Météo · hier</div></div></div>`;
+    setKeys(null,null,{g:'back',f:back}); }
+};
+
+/* clock */
+function tick(){
+  const d=new Date();
+  $('time').textContent=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  $('day').textContent=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'][d.getDay()];
+}
+tick(); setInterval(tick,10000);
+
+show(Home,false);
+</script>
+</body>
+</html>
