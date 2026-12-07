@@ -13,6 +13,10 @@ Ouvre `index.html` dans un navigateur. Sur iPhone : ouvre la page dans Safari, p
 - Messages, e-mails, réglages (sonneries, thème, vibreur), appareil photo
 - Effets sonores générés par le navigateur (aucun fichier audio)
 
+## Licence
+
+Code sous licence MIT (voir `LICENSE`). La licence couvre le code et les créations originales de ce projet, pas les noms ni les marques de GTA V.
+
 ## Avertissement
 
 Projet de fan, non officiel, sans lien avec Rockstar Games ni Take-Two Interactive.
